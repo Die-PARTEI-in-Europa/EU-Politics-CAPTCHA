@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EU CAPTCHA - Form Integration Example</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .form-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .form-header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+
+    .form-header h1 {
+      margin: 0 0 12px 0;
+      font-size: 32px;
+    }
+
+    .form-header p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 14px;
+    }
+
+    .contact-form {
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #003399;
+    }
+
+    .form-group textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .captcha-section {
+      margin: 32px 0;
+    }
+
+    .submit-button {
+      width: 100%;
+      padding: 14px;
+      background: #003399;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .submit-button:hover:not(:disabled) {
+      background: #0066cc;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 51, 153, 0.3);
+    }
+
+    .submit-button:disabled {
+      background: #cccccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .form-result {
+      display: none;
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      text-align: center;
+    }
+
+    .form-result.show {
+      display: block;
+    }
+
+    .form-result.success {
+      border: 3px solid #4CAF50;
+    }
+
+    .form-result.error {
+      border: 3px solid #f44336;
+    }
+
+    .result-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .result-message {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    .result-details {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .hidden-field {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <div class="form-header">
+      <h1>🇪🇺 Contact Form with EU CAPTCHA</h1>
+      <p>Complete the CAPTCHA to submit your message</p>
+    </div>
+
+    <!-- Contact Form -->
+    <form id="contact-form" class="contact-form">
+      <div class="form-group">
+        <label for="name">Name *</label>
+        <input type="text" id="name" name="name" required>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="email" required>
+      </div>
+
+      <div class="form-group">
+        <label for="message">Message *</label>
+        <textarea id="message" name="message" required></textarea>
+      </div>
+
+      <!-- CAPTCHA Section -->
+      <div class="captcha-section" id="captcha-section">
+        <h3>Verify you're human</h3>
+        <div id="captcha-container"></div>
+      </div>
+
+      <!-- Hidden field for CAPTCHA token -->
+      <input type="hidden" id="captcha-token" name="captchaToken" class="hidden-field">
+
+      <button type="submit" class="submit-button" id="submit-button" disabled>
+        Submit Message
+      </button>
+    </form>
+
+    <!-- Form Result -->
+    <div id="form-result" class="form-result">
+      <div class="result-icon" id="result-icon"></div>
+      <div class="result-message" id="result-message"></div>
+      <div class="result-details" id="result-details"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { EUCaptcha } from './euCaptcha.v2.js';
+
+    let captcha = null;
+    let captchaVerified = false;
+
+    // Initialize CAPTCHA
+    captcha = new EUCaptcha('captcha-container', {
+      serverUrl: 'http://localhost:3000/verify',
+      language: 'en',
+      onSuccess: (result) => {
+        console.log('✅ CAPTCHA verified!', result);
+        captchaVerified = true;
+
+        // Store token in hidden field
+        document.getElementById('captcha-token').value = result.token;
+
+        // Enable submit button
+        document.getElementById('submit-button').disabled = false;
+      },
+      onFailure: (result) => {
+        console.log('❌ CAPTCHA failed!', result);
+        captchaVerified = false;
+        document.getElementById('submit-button').disabled = true;
+      }
+    });
+
+    // Handle form submission
+    document.getElementById('contact-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!captchaVerified) {
+        alert('Please complete the CAPTCHA first!');
+        return;
+      }
+
+      const formData = new FormData(e.target);
+      const data = {
+        name: formData.get('name'),
+        email: formData.get('email'),
+        message: formData.get('message'),
+        captchaToken: formData.get('captchaToken')
+      };
+
+      // Show submitting state
+      const submitBtn = document.getElementById('submit-button');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+
+      try {
+        // In real application, send to your form backend
+        // Your backend should validate the captchaToken via POST /validate-token
+        const response = await fetch('http://localhost:3000/validate-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            token: data.captchaToken
+          })
+        });
+
+        const validation = await response.json();
+
+        if (validation.valid) {
+          // Token is valid, proceed with form submission
+          console.log('Form data to submit:', data);
+          console.log('CAPTCHA token validated:', validation);
+
+          // Show success
+          showResult('success', 'Message Sent!', `Your message has been submitted successfully. Human Score: ${(validation.humanScore * 100).toFixed(0)}%`);
+
+          // Hide form
+          document.getElementById('contact-form').style.display = 'none';
+        } else {
+          // Token invalid
+          showResult('error', 'Verification Failed', validation.message || 'Please complete the CAPTCHA again.');
+          captcha.reset();
+          captchaVerified = false;
+          document.getElementById('captcha-token').value = '';
+        }
+      } catch (error) {
+        console.error('Submission error:', error);
+        showResult('error', 'Submission Failed', 'An error occurred. Please try again.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Message';
+      }
+    });
+
+    function showResult(type, message, details) {
+      const resultDiv = document.getElementById('form-result');
+      const iconDiv = document.getElementById('result-icon');
+      const messageDiv = document.getElementById('result-message');
+      const detailsDiv = document.getElementById('result-details');
+
+      resultDiv.className = `form-result show ${type}`;
+      iconDiv.textContent = type === 'success' ? '✅' : '❌';
+      messageDiv.textContent = message;
+      detailsDiv.textContent = details;
+    }
+  </script>
+</body>
+</html>

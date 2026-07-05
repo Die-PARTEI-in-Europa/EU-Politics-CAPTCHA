@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EU Politics CAPTCHA — Live Demo</title>
+  <meta name="description" content="A CAPTCHA built from EU Parliament memes and scandals, with server-side bot detection and JWT verification. Try the live demo.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vendor/eu-captcha/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="logo-mark">EU CAPTCHA</div>
+        <div class="demo-indicator"><div class="demo-dot"></div>Demo Mode</div>
+      </div>
+      <h1>EU Politics <span>CAPTCHA</span></h1>
+      <p class="tagline">A CAPTCHA based on EU Parliament memes and scandals — interactive tasks plus server-side mouse-behavior analysis, without AWS, Google or Meta.</p>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <a href="#demo">Live Demo</a>
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#security">Security</a>
+    <a href="https://github.com/Die-PARTEI-in-Europa/EU-Politics-CAPTCHA">GitHub</a>
+  </nav>
+
+  <main>
+    <div class="section-label" id="demo">Live Demo</div>
+    <div class="badge">⚠ Demo Mode — verification runs entirely in your browser, no backend required</div>
+    <div class="demo-shell">
+      <div id="captcha-demo"></div>
+    </div>
+
+    <div class="section-label" id="features">Features</div>
+    <div class="cards">
+      <div class="card">
+        <h3>✅ Simple</h3>
+        <p>Interactive tasks with clear objectives — no distorted text to squint at.</p>
+      </div>
+      <div class="card">
+        <h3>😄 Playful</h3>
+        <p>Real EU scandals and memes turned into challenges: delete the SMS, spot the worker, shuffle the truck.</p>
+      </div>
+      <div class="card">
+        <h3>🔒 Privacy-First</h3>
+        <p>No cookies, no tracking — fully independent infrastructure, without AWS, Google or Meta.</p>
+      </div>
+      <div class="card">
+        <h3>🤖 Bot Detection</h3>
+        <p>Mouse-movement and timing analysis runs server-side, so it can't be spoofed by the client.</p>
+      </div>
+      <div class="card">
+        <h3>🌍 24 EU Languages</h3>
+        <p>UI and task content translatable to all official EU languages, auto-detected from the browser.</p>
+      </div>
+      <div class="card">
+        <h3>🚀 Lightweight</h3>
+        <p>Vanilla JS, no large dependencies — drop it into any form.</p>
+      </div>
+    </div>
+
+    <div class="section-label" id="how-it-works">How It Works</div>
+    <ol class="steps">
+      <li>The client requests a challenge token from the server (<code>POST /start-task</code>); the server picks the task, not the client.</li>
+      <li>The user completes the task while the widget records raw mouse/touch behavior in the background.</li>
+      <li>The client submits the answer, challenge token, and behavioral data (<code>POST /verify</code>).</li>
+      <li>The server validates the challenge (one-time use, time-limited), checks the answer, and scores the behavioral data.</li>
+      <li>On success, the server signs a short-lived JWT the client attaches to its form submission.</li>
+      <li>Your form backend validates that token (<code>POST /validate-token</code>) before processing the submission.</li>
+    </ol>
+    <p>In this demo, steps 1–5 happen locally in your browser instead of on a real server — see <a href="https://github.com/Die-PARTEI-in-Europa/EU-Politics-CAPTCHA/blob/main/docs/demo.js"><code>docs/demo.js</code></a> for the mock implementation, ported directly from <code>server/validator.js</code>.</p>
+
+    <div class="section-label" id="security">Security &amp; Privacy</div>
+    <div class="box"><b>Challenge tokens</b> are cryptographically random, one-time use, and expire after 5 minutes.</div>
+    <div class="box"><b>Server-side scoring</b> — the human score is calculated from raw behavioral data on the server, so it can't be manipulated by the client.</div>
+    <div class="box"><b>No third parties</b> — no external API calls except to your own verification server, no cookies, no persistent tracking.</div>
+
+    <div class="section-label">Get Started</div>
+    <p>Install and run it yourself — see the <a href="https://github.com/Die-PARTEI-in-Europa/EU-Politics-CAPTCHA#readme">full README</a> for setup, form integration, and translation guides.</p>
+  </main>
+
+  <footer>
+    <span class="eu-stars">★★★★★★★★★★★★</span>
+    <span>EU Politics CAPTCHA · <a href="https://github.com/Die-PARTEI-in-Europa/EU-Politics-CAPTCHA">GitHub</a> · MIT License</span>
+  </footer>
+
+  <script type="module">
+    import { initDemoCaptcha } from './demo.js';
+    initDemoCaptcha('captcha-demo');
+  </script>
+</body>
+</html>

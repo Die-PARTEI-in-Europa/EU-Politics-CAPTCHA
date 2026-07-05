@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EU Politics CAPTCHA - Demo</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .demo-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .demo-header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+
+    .demo-header h1 {
+      margin: 0 0 12px 0;
+      font-size: 36px;
+    }
+
+    .demo-header p {
+      margin: 0 0 16px 0;
+      opacity: 0.9;
+      font-size: 16px;
+    }
+
+    .language-selector {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      border-color: #ffd700;
+    }
+
+    .lang-btn.active {
+      background: #ffd700;
+      color: #003399;
+      border-color: #ffd700;
+      font-weight: 600;
+    }
+
+    .demo-result {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 24px;
+      color: white;
+      backdrop-filter: blur(10px);
+    }
+
+    .demo-result h3 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+    }
+
+    .demo-result pre {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-top: 40px;
+    }
+
+    .feature-card {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 8px;
+      color: white;
+      backdrop-filter: blur(10px);
+    }
+
+    .feature-card h4 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.9;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="demo-header">
+      <h1>🇪🇺 EU Politics CAPTCHA</h1>
+      <p>A simple CAPTCHA about EU scandals</p>
+      <div class="language-selector" id="language-selector">
+        <!-- Language buttons will be added by JavaScript -->
+      </div>
+    </div>
+
+    <!-- CAPTCHA Container -->
+    <div id="captcha-container"></div>
+
+    <!-- Sent Data Display (for demo purposes) -->
+    <div id="sent-data-display" style="display: none;" class="demo-result">
+      <h3>📤 Data Sent to Server:</h3>
+      <pre id="sent-data-json"></pre>
+    </div>
+
+    <!-- Result Display (for demo purposes) -->
+    <div id="result-display" style="display: none;" class="demo-result">
+      <h3>📥 Server Response:</h3>
+      <pre id="result-json"></pre>
+    </div>
+
+    <!-- Features -->
+    <div class="features">
+      <div class="feature-card">
+        <h4>✅ Simple</h4>
+        <p>Multiple choice with clear answers about real EU scandals and memes</p>
+      </div>
+      <div class="feature-card">
+        <h4>😄 Playful</h4>
+        <p>From Martin Sonneborn to Qatargate - real stories from the EU circus</p>
+      </div>
+      <div class="feature-card">
+        <h4>🔒 Privacy-First</h4>
+        <p>No cookies, no tracking - without AWS, Google and Meta</p>
+      </div>
+      <div class="feature-card">
+        <h4>🤖 Bot Detection</h4>
+        <p>Mouse movement analysis detects suspicious bot activity</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAPTCHA Script -->
+  <script type="module">
+    import { EUCaptcha } from './euCaptcha.v2.js';
+    import { SUPPORTED_LANGUAGES, setLanguage, getCurrentLanguage } from './i18n.js';
+
+    let captcha = null;
+    let currentLang = 'en';
+
+    // Initialize language selector
+    function initLanguageSelector() {
+      const selector = document.getElementById('language-selector');
+
+      // Show a subset of languages for the demo (you can show all 24)
+      const displayLangs = ['en', 'de', 'fr', 'es', 'it', 'pl'];
+      const langs = SUPPORTED_LANGUAGES.filter(l => displayLangs.includes(l.code));
+
+      langs.forEach(lang => {
+        const btn = document.createElement('button');
+        btn.className = `lang-btn ${lang.code === currentLang ? 'active' : ''}`;
+        btn.textContent = lang.name;
+        btn.dataset.lang = lang.code;
+
+        btn.addEventListener('click', () => {
+          currentLang = lang.code;
+          setLanguage(currentLang);
+
+          // Update active state
+          document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          // Reinitialize CAPTCHA with new language
+          if (captcha) captcha.destroy();
+          initCaptcha();
+        });
+
+        selector.appendChild(btn);
+      });
+    }
+
+    // Initialize CAPTCHA
+    function initCaptcha() {
+      // Auto-detect API URL based on environment
+      const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const apiBaseUrl = isLocalhost
+        ? 'http://localhost:3000'
+        : `${window.location.protocol}//${window.location.hostname}/captcha/api`;
+
+      captcha = new EUCaptcha('captcha-container', {
+        serverUrl: `${apiBaseUrl}/verify`,
+        language: currentLang,
+        autoHide: false, // Keep CAPTCHA visible for demo purposes
+        onDataSent: (data) => {
+          console.log('📤 Data sent to server:', data);
+          displaySentData(data);
+        },
+        onSuccess: (result) => {
+          console.log('✅ CAPTCHA successful!', result);
+          displayResult(result);
+        },
+        onFailure: (result) => {
+          console.log('❌ CAPTCHA failed!', result);
+          displayResult(result);
+        }
+      });
+    }
+
+    // Display sent data for demo purposes
+    function displaySentData(data) {
+      const sentDataDisplay = document.getElementById('sent-data-display');
+      const sentDataJson = document.getElementById('sent-data-json');
+
+      // Create a sanitized version for display (limit mouseMovements to show first/last few)
+      const displayData = {
+        ...data,
+        mouseMovements: data.mouseMovements ? {
+          count: data.mouseMovements.length,
+          first5: data.mouseMovements.slice(0, 5),
+          last5: data.mouseMovements.slice(-5)
+        } : null
+      };
+
+      sentDataDisplay.style.display = 'block';
+      sentDataJson.textContent = JSON.stringify(displayData, null, 2);
+    }
+
+    // Display result for demo purposes
+    function displayResult(result) {
+      const resultDisplay = document.getElementById('result-display');
+      const resultJson = document.getElementById('result-json');
+
+      resultDisplay.style.display = 'block';
+      resultJson.textContent = JSON.stringify(result, null, 2);
+
+      // Scroll to result
+      setTimeout(() => {
+        resultDisplay.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
+
+    // Initialize
+    initLanguageSelector();
+    initCaptcha();
+  </script>
+</body>
+</html>
